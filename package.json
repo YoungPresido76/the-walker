@@ -1,7 +1,7 @@
 {
   "name": "the-walker",
   "private": true,
-  "version": "1.0.0",
+  "version": "2.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -10,9 +10,9 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@react-three/drei": "^10.7.8",
     "@react-three/fiber": "^9.7.0",
-    "lucide-react": "^0.510.0",
+    "jsqr": "^1.4.0",
+    "qrcode-generator": "^1.4.4",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "three": "^0.186.0",
