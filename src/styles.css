@@ -1,31 +1,5 @@
 @import url("https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&display=swap");
-@import url("https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&display=swap");
 @import "tailwindcss";
-
-@theme {
-  --font-display: "Rajdhani", "Figtree", sans-serif;
-  --font-sans: "Figtree", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-
-  --color-bg: #050914;
-  --color-surface: #0a1530;
-  --color-surface-2: #10214a;
-  --color-fg: #e6f3ff;
-  --color-muted: #9dbbe0;
-  --color-faint: #7391bc;
-  --color-primary: #6fd6ff;
-  --color-primary-fg: #03101f;
-  --color-border: #2a5da8;
-  --color-accent: #8ee3ff;
-  --color-path: #c2b392;
-
-  --radius-sm: 2px;
-  --radius-md: 3px;
-  --radius-lg: 4px;
-  --radius-xl: 4px;
-
-  --shadow-panel: 0 18px 40px -24px rgb(8 14 10 / 0.7);
-}
 
 @layer base {
   html,
@@ -34,24 +8,24 @@
     height: 100%;
   }
 
-  html,
   body {
-    background: var(--color-bg);
-    color: var(--color-fg);
-    font-family: var(--font-sans);
+    margin: 0;
     overflow: hidden;
+    background: #070a18;
+    color: #e6f3ff;
+    font-family: "Rajdhani", ui-sans-serif, system-ui, sans-serif;
   }
 
-  button:not(:disabled),
-  [role="button"]:not(:disabled) {
+  button:not(:disabled) {
     cursor: pointer;
   }
 }
 
-@layer utilities {
-  .font-display {
-    font-family: var(--font-display);
-  }
+.screen {
+  background:
+    linear-gradient(rgb(56 232 255 / 0.07) 1px, transparent 1px) 0 0 / 100% 40px,
+    linear-gradient(90deg, rgb(56 232 255 / 0.07) 1px, transparent 1px) 0 0 / 40px 100%,
+    #070a18;
 }
 
 .game-root {
@@ -59,83 +33,5 @@
   overscroll-behavior: none;
   user-select: none;
   -webkit-user-select: none;
+  -webkit-touch-callout: none;
 }
-
-.game-root button,
-.game-root [role="button"] {
-  touch-action: manipulation;
-  user-select: none;
-}
-
-.vignette {
-  pointer-events: none;
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(ellipse at center, transparent 42%, rgb(10 18 12 / 0.48) 100%);
-}
-
-.minimap-disk {
-  box-shadow:
-    inset 0 0 0 1px color-mix(in oklab, var(--color-fg) 16%, transparent),
-    0 10px 24px -16px rgb(8 14 10 / 0.8);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .overlay-in {
-    animation: none;
-  }
-}
-
-@keyframes overlay-in {
-  from {
-    opacity: 0;
-    transform: translateY(8px) scale(0.96);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
-.overlay-in {
-  animation: overlay-in 250ms cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-@keyframes overlay-backdrop {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-.overlay-backdrop {
-  animation: overlay-backdrop 250ms cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .overlay-backdrop {
-    animation: none;
-  }
-}
-
-/* System-window HUD: cut corners, lit top and bottom rails */
-.game-root :is(.rounded-md, .rounded-xl).border {
-  border-radius: 0;
-  border-color: rgb(92 200 255 / 0.45);
-  border-block: 2px solid #8fdcff;
-  background-image: linear-gradient(180deg, rgb(40 130 220 / 0.22), transparent 55%);
-  box-shadow: inset 0 0 18px rgb(60 160 255 / 0.25), 0 0 14px rgb(60 160 255 / 0.3);
-  clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
-}
-.game-root :is(h1, h2) { text-shadow: 0 0 12px rgb(92 200 255 / 0.8); }
-
-/* System window: glowing frame with bright top and bottom rails */
-.sys {
-  border: 1px solid rgb(111 214 255 / 0.45);
-  background: linear-gradient(180deg, rgb(20 52 110 / 0.88), rgb(5 12 30 / 0.9));
-  box-shadow: inset 0 2px 0 #8ee3ff, inset 0 -2px 0 #8ee3ff, inset 0 0 24px rgb(60 150 255 / 0.22), 0 0 18px rgb(60 150 255 / 0.35);
-}
-.game-root h1, .game-root h2 { text-shadow: 0 0 14px rgb(111 214 255 / 0.7); }
-.game-root button:focus-visible { outline: 2px solid #8ee3ff; outline-offset: 2px; }

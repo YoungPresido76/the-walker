@@ -1,0 +1,55 @@
+import { PeerLink, primeCamera } from "../net/peer";
+import { Session } from "./session";
+import { initialState, useGame } from "./store";
+
+let link: PeerLink | null = null;
+let session: Session | null = null;
+/** Increases on every leave so stale async work can be ignored. */
+let generation = 0;
+
+export const getSession = (): Session | null => session;
+
+export function leave(error: string | null = null): void {
+  generation += 1;
+  link?.close();
+  link = null;
+  session = null;
+  if (document.pointerLockElement) document.exitPointerLock();
+  useGame.setState({ ...initialState, error });
+}
+
+function createLink(host: boolean): PeerLink {
+  const peer: PeerLink = new PeerLink({
+    onOpen: () => {
+      session = new Session(peer, host);
+      useGame.setState({ ...initialState, screen: "playing", me: session.me });
+    },
+    onMessage: (message) => session?.receive(message),
+    onClose: () => leave("The connection was lost. Check that both devices are on the same Wi-Fi."),
+  });
+  return peer;
+}
+
+/** Returns the host's code, or null if the player backed out meanwhile. */
+export async function startHost(): Promise<string | null> {
+  const current = generation;
+  await primeCamera();
+  if (current !== generation) return null;
+  link?.close();
+  link = createLink(true);
+  const code = await link.createOffer();
+  return current === generation ? code : null;
+}
+
+export async function submitReply(code: string): Promise<void> {
+  if (!link) throw new Error("Host a new game first.");
+  await link.acceptAnswer(code);
+}
+
+export async function joinGame(code: string): Promise<string | null> {
+  const current = generation;
+  link?.close();
+  link = createLink(false);
+  const reply = await link.acceptOffer(code);
+  return current === generation ? reply : null;
+}

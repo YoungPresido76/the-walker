@@ -1,164 +1,97 @@
-const GAME_CODES = new Set([
-  "KeyW",
-  "KeyA",
-  "KeyS",
-  "KeyD",
-  "KeyH",
-  "KeyF",
-  "KeyL",
-  "KeyE",
-  "ArrowUp",
-  "ArrowDown",
-  "ArrowLeft",
-  "ArrowRight",
-  "ShiftLeft",
-  "ShiftRight",
-  "Space",
-]);
+import { MOUSE_SENSITIVITY, TOUCH_SENSITIVITY } from "./constants";
 
-export type Actions = {
+export interface InputSample {
   moveX: number;
   moveY: number;
-  sprint: boolean;
-  lookX: number;
-  lookY: number;
-  lookPadX: number;
-  lookPadY: number;
-  hintPressed: boolean;
-  flashlightPressed: boolean;
-  leavePressed: boolean;
-};
-
-function radialDeadzone(x: number, y: number, dz = 0.16): { x: number; y: number } {
-  const m = Math.hypot(x, y);
-  if (m < dz) return { x: 0, y: 0 };
-  const scale = (m - dz) / (1 - dz) / m;
-  return { x: x * scale, y: y * scale };
+  lookYaw: number;
+  lookPitch: number;
+  firing: boolean;
 }
 
 export class GameInput {
-  keys = new Set<string>();
-  injected = new Set<string>();
-  lookX = 0;
-  lookY = 0;
-  stickX = 0;
-  stickY = 0;
-  hintPad = false;
-  queuedHint = false;
-  queuedFlashlight = false;
-  queuedLeave = false;
-  private prevHint = false;
-  private prevFlashlight = false;
-  private prevLeave = false;
+  private keys = new Set<string>();
+  private yaw = 0;
+  private pitch = 0;
+  private mouseDown = false;
+  private stickX = 0;
+  private stickY = 0;
+  private touchFire = false;
 
   attach(): () => void {
-    const onDown = (e: KeyboardEvent) => {
+    const onKeyDown = (e: KeyboardEvent): void => {
       this.keys.add(e.code);
-      if (GAME_CODES.has(e.code)) e.preventDefault();
+      if (e.code === "Space" || e.code.startsWith("Arrow")) e.preventDefault();
     };
-    const onUp = (e: KeyboardEvent) => {
+    const onKeyUp = (e: KeyboardEvent): void => {
       this.keys.delete(e.code);
     };
-    const onMove = (e: MouseEvent) => {
+    const onMouseMove = (e: MouseEvent): void => {
       if (!document.pointerLockElement) return;
-      this.lookX += e.movementX;
-      this.lookY += e.movementY;
+      this.yaw -= e.movementX * MOUSE_SENSITIVITY;
+      this.pitch -= e.movementY * MOUSE_SENSITIVITY;
     };
-    const clear = () => this.keys.clear();
-    window.addEventListener("keydown", onDown);
-    window.addEventListener("keyup", onUp);
-    window.addEventListener("mousemove", onMove);
+    const onMouseDown = (e: MouseEvent): void => {
+      if (e.button === 0 && document.pointerLockElement) this.mouseDown = true;
+    };
+    const onMouseUp = (): void => {
+      this.mouseDown = false;
+    };
+    const clear = (): void => {
+      this.keys.clear();
+      this.mouseDown = false;
+      this.touchFire = false;
+      this.stickX = 0;
+      this.stickY = 0;
+    };
+    window.addEventListener("keydown", onKeyDown);
+    window.addEventListener("keyup", onKeyUp);
+    window.addEventListener("mousemove", onMouseMove);
+    window.addEventListener("mousedown", onMouseDown);
+    window.addEventListener("mouseup", onMouseUp);
     window.addEventListener("blur", clear);
-    document.addEventListener("visibilitychange", () => {
-      if (document.hidden) this.keys.clear();
-    });
     return () => {
-      window.removeEventListener("keydown", onDown);
-      window.removeEventListener("keyup", onUp);
-      window.removeEventListener("mousemove", onMove);
+      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("keyup", onKeyUp);
+      window.removeEventListener("mousemove", onMouseMove);
+      window.removeEventListener("mousedown", onMouseDown);
+      window.removeEventListener("mouseup", onMouseUp);
       window.removeEventListener("blur", clear);
+      clear();
     };
   }
 
-  setInjected(codes: string[]) {
-    this.injected = new Set(codes);
+  setStick(x: number, y: number): void {
+    this.stickX = x;
+    this.stickY = y;
   }
 
-  pulseHint() {
-    this.queuedHint = true;
+  addTouchLook(dx: number, dy: number): void {
+    this.yaw -= dx * TOUCH_SENSITIVITY;
+    this.pitch -= dy * TOUCH_SENSITIVITY;
   }
 
-  pulseFlashlight() {
-    this.queuedFlashlight = true;
+  setTouchFire(firing: boolean): void {
+    this.touchFire = firing;
   }
 
-  pulseLeave() {
-    this.queuedLeave = true;
-  }
-
-  sample(): Actions {
-    const down = (c: string) => this.keys.has(c) || this.injected.has(c);
-    let mx = 0;
-    let my = 0;
-    if (down("KeyA") || down("ArrowLeft")) mx -= 1;
-    if (down("KeyD") || down("ArrowRight")) mx += 1;
-    if (down("KeyW") || down("ArrowUp")) my += 1;
-    if (down("KeyS") || down("ArrowDown")) my -= 1;
-    mx += this.stickX;
-    my += this.stickY;
-
-    let lookPadX = 0;
-    let lookPadY = 0;
-    const pads = typeof navigator !== "undefined" ? navigator.getGamepads?.() : null;
-    if (pads) {
-      for (const pad of pads) {
-        if (!pad) continue;
-        const left = radialDeadzone(pad.axes[0] ?? 0, pad.axes[1] ?? 0);
-        mx += left.x;
-        my -= left.y;
-        const right = radialDeadzone(pad.axes[2] ?? 0, pad.axes[3] ?? 0, 0.18);
-        lookPadX += right.x;
-        lookPadY += right.y;
-        if (pad.buttons[0]?.pressed || pad.buttons[2]?.pressed) this.hintPad = true;
-        else this.hintPad = false;
-      }
+  sample(): InputSample {
+    const down = (...codes: string[]): number => (codes.some((c) => this.keys.has(c)) ? 1 : 0);
+    let moveX = down("KeyD", "ArrowRight") - down("KeyA", "ArrowLeft") + this.stickX;
+    let moveY = down("KeyW", "ArrowUp") - down("KeyS", "ArrowDown") + this.stickY;
+    const length = Math.hypot(moveX, moveY);
+    if (length > 1) {
+      moveX /= length;
+      moveY /= length;
     }
-
-    const mag = Math.hypot(mx, my);
-    if (mag > 1) {
-      mx /= mag;
-      my /= mag;
-    }
-
-    const hintHeld = down("KeyH") || down("KeyF") || this.hintPad || this.queuedHint;
-    this.queuedHint = false;
-    const hintPressed = hintHeld && !this.prevHint;
-    this.prevHint = hintHeld;
-    const flashlightHeld = down("KeyL") || this.queuedFlashlight;
-    this.queuedFlashlight = false;
-    const flashlightPressed = flashlightHeld && !this.prevFlashlight;
-    this.prevFlashlight = flashlightHeld;
-    const leaveHeld = down("KeyE") || this.queuedLeave;
-    this.queuedLeave = false;
-    const leavePressed = leaveHeld && !this.prevLeave;
-    this.prevLeave = leaveHeld;
-
-    const lookX = this.lookX;
-    const lookY = this.lookY;
-    this.lookX = 0;
-    this.lookY = 0;
-
-    return {
-      moveX: mx,
-      moveY: my,
-      sprint: down("ShiftLeft") || down("ShiftRight"),
-      lookX,
-      lookY,
-      lookPadX,
-      lookPadY,
-      hintPressed,
-      flashlightPressed,
-      leavePressed,
+    const sample: InputSample = {
+      moveX,
+      moveY,
+      lookYaw: this.yaw,
+      lookPitch: this.pitch,
+      firing: this.mouseDown || this.touchFire || this.keys.has("Space"),
     };
+    this.yaw = 0;
+    this.pitch = 0;
+    return sample;
   }
 }

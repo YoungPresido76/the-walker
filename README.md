@@ -1,19 +1,26 @@
 # The Walker
 
-A first-person low-poly garden hedge maze built with React, React Three Fiber, and Three.js.
+A low-poly sci-fi 1v1 shooter. Two devices, same Wi-Fi or hotspot, no game server. First to 10 eliminations wins.
 
 ## Play
 
-- **WASD** — walk
-- **Mouse** — look around after entering the maze
-- **H** — short directional peek hint; the HUD counts every successful peek
-- **L** — toggle the underground touch light
-- **Shift** — sprint
-- **R** — restart with a fresh maze
+1. Put both devices on the same Wi-Fi or phone hotspot and open the game on each.
+2. One player taps **Host** and shows the QR code.
+3. The other taps **Join**, scans it, and shows the reply code.
+4. The host taps **Next: scan their reply** and scans it.
 
-Every run procedurally generates a new solvable maze. Explore the narrow hedge corridors, collect glowing flowers, and find the exit gate. The title screen also includes **Hollow Below**, a darker underground variant with damp cave textures, limited visibility, a rune-marked one-shot scare, and touch-friendly Light/Peek controls. The outdoor horizon uses a large dark world and fog instead of a bright boxed-in boundary.
+Without a camera, copy each code and paste it on the other device.
 
-The game includes procedural gravel footsteps, hedge rustles, collectible chimes, hint and victory cues, a restrained scare sting, plus a quiet looping ambient garden score. Audio starts after pressing **Enter the maze**, following browser autoplay rules. The new art direction is built from a small generated cave texture/rune asset set plus procedural Three.js geometry; see `ASSETS.md` for the manifest.
+| | Move | Aim | Fire |
+|---|---|---|---|
+| Computer | WASD or arrows | Mouse (click to lock) | Left click or Space |
+| Phone | Left stick | Drag right side | Fire button |
+
+## Limits
+
+- The page needs internet to load. Match traffic then stays on the local network.
+- Bluetooth is not supported: browsers cannot host a Bluetooth connection.
+- Some public or school networks block device-to-device traffic. Use a hotspot there.
 
 ## Development
 
@@ -21,7 +28,6 @@ The game includes procedural gravel footsteps, hedge rustles, collectible chimes
 npm install
 npm run dev
 npm run build
-npm run preview
 ```
 
-The production build is configured for the project GitHub Pages path `/the-walker/` and is deployed automatically by `.github/workflows/deploy-pages.yml`.
+Camera scanning requires HTTPS or `localhost`. Pull requests are build-checked; pushes to `main` deploy to GitHub Pages.
