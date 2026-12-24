@@ -8,7 +8,7 @@ export function TouchControls(): JSX.Element {
   const look = useRef<{ id: number; x: number; y: number } | null>(null);
   const [knob, setKnob] = useState({ x: 0, y: 0 });
 
-  const moveStick = (e: PointerEvent<HTMLDivElement>): void => {
+  const moveStick = (e: PointerEvent<HTMLElement>): void => {
     if (stickId.current !== e.pointerId) return;
     const rect = e.currentTarget.getBoundingClientRect();
     let x = e.clientX - (rect.left + rect.width / 2);
@@ -22,21 +22,21 @@ export function TouchControls(): JSX.Element {
     getSession()?.input.setStick(x / STICK_RADIUS, -y / STICK_RADIUS);
   };
 
-  const endStick = (e: PointerEvent<HTMLDivElement>): void => {
+  const endStick = (e: PointerEvent<HTMLElement>): void => {
     if (stickId.current !== e.pointerId) return;
     stickId.current = null;
     setKnob({ x: 0, y: 0 });
     getSession()?.input.setStick(0, 0);
   };
 
-  const moveLook = (e: PointerEvent<HTMLDivElement>): void => {
+  const moveLook = (e: PointerEvent<HTMLElement>): void => {
     const last = look.current;
     if (!last || last.id !== e.pointerId) return;
     getSession()?.input.addTouchLook(e.clientX - last.x, e.clientY - last.y);
     look.current = { id: e.pointerId, x: e.clientX, y: e.clientY };
   };
 
-  const endLook = (e: PointerEvent<HTMLDivElement>): void => {
+  const endLook = (e: PointerEvent<HTMLElement>): void => {
     if (look.current?.id === e.pointerId) look.current = null;
   };
 
