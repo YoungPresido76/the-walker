@@ -1,20 +1,20 @@
 import type { PeerLink } from "../net/peer";
-import { buildArena, direction, moveWithCollision, pointAlong, rayWorld, type Arena } from "./arena";
+import { buildArena, direction, pointAlong, rayWorld, type Arena } from "./arena";
 import {
   EYE_HEIGHT,
   FIRE_INTERVAL,
-  MOVE_SPEED,
-  PITCH_LIMIT,
   POSE_INTERVAL,
   TRACER_SECONDS,
 } from "./constants";
+import type { Game } from "./game";
 import { GameInput } from "./input";
 import { Match, otherPlayer } from "./match";
+import { applyInput } from "./movement";
 import { useGame } from "./store";
 import type { MatchSnapshot, Message, PlayerIndex, Pose, Tracer, Vec3 } from "./types";
 
 /** Per-match simulation. Lives outside React so frames never trigger renders. */
-export class Session {
+export class Session implements Game {
   readonly input = new GameInput();
   readonly me: PlayerIndex;
   pose: Pose;
@@ -22,6 +22,8 @@ export class Session {
   remote: Pose;
   tracers: Tracer[] = [];
   time = 0;
+  lastShot = -1;
+  remoteShot = -1;
 
   private arena: Arena;
   private seed: number;
@@ -52,23 +54,7 @@ export class Session {
     const state = useGame.getState();
     const alive = state.hp[this.me] > 0 && state.winner === null;
 
-    this.pose.yaw += input.lookYaw;
-    this.pose.pitch = Math.max(-PITCH_LIMIT, Math.min(PITCH_LIMIT, this.pose.pitch + input.lookPitch));
-
-    if (alive) {
-      const sin = Math.sin(this.pose.yaw);
-      const cos = Math.cos(this.pose.yaw);
-      const distance = MOVE_SPEED * dt;
-      const next = moveWithCollision(
-        this.arena,
-        this.pose.x,
-        this.pose.z,
-        (input.moveX * cos - input.moveY * sin) * distance,
-        (-input.moveX * sin - input.moveY * cos) * distance,
-      );
-      this.pose.x = next.x;
-      this.pose.z = next.z;
-    }
+    applyInput(this.arena, this.pose, input, dt, alive);
 
     this.cooldown = Math.max(0, this.cooldown - dt);
     if (alive && input.firing && this.cooldown === 0) {
@@ -143,11 +129,16 @@ export class Session {
     this.publish();
   }
 
+  restart(): void {
+    this.rematch();
+  }
+
   close(): void {
     this.link.close();
   }
 
   private fire(): void {
+    this.lastShot = this.time;
     const origin: Vec3 = [this.pose.x, EYE_HEIGHT, this.pose.z];
     const dir = direction(this.pose.yaw, this.pose.pitch);
     if (this.match) {
@@ -177,6 +168,7 @@ export class Session {
 
   private addTracer(from: Vec3, to: Vec3, by: PlayerIndex): void {
     // Start below the eye so your own bolt is visible.
+    if (by !== this.me) this.remoteShot = this.time;
     this.tracers.push({ from: [from[0], from[1] - 0.25, from[2]], to, by, born: this.time });
   }
 

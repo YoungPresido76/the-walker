@@ -1,5 +1,5 @@
 import { useEffect, type JSX } from "react";
-import { getSession } from "./game/controller";
+import { getGame } from "./game/controller";
 import { useGame } from "./game/store";
 import { GameScene } from "./scene/GameScene";
 import { Hud } from "./ui/Hud";
@@ -9,7 +9,7 @@ import { Pairing } from "./ui/Pairing";
 function Match(): JSX.Element {
   const winner = useGame((s) => s.winner);
 
-  useEffect(() => getSession()?.input.attach(), []);
+  useEffect(() => getGame()?.input.attach(), []);
   useEffect(() => {
     if (winner !== null && document.pointerLockElement) document.exitPointerLock();
   }, [winner]);
