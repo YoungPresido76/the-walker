@@ -14,7 +14,11 @@ export function Hud(): JSX.Element {
 
   return (
     <>
-      <div className="pointer-events-none absolute left-1/2 top-1/2 h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white" />
+      <img
+        src={`${import.meta.env.BASE_URL}assets/ui/crosshair.png`}
+        alt=""
+        className="pointer-events-none absolute left-1/2 top-1/2 h-10 w-10 -translate-x-1/2 -translate-y-1/2"
+      />
       {touch && winner === null && <TouchControls />}
 
       <div className="pointer-events-none absolute inset-x-0 top-3 flex items-center justify-center gap-4 text-3xl font-bold">

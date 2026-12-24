@@ -1,5 +1,5 @@
 import type { PeerLink } from "../net/peer";
-import { direction, moveWithCollision, pointAlong, rayWorld, SPAWNS } from "./arena";
+import { buildArena, direction, moveWithCollision, pointAlong, rayWorld, type Arena } from "./arena";
 import {
   EYE_HEIGHT,
   FIRE_INTERVAL,
@@ -23,6 +23,8 @@ export class Session {
   tracers: Tracer[] = [];
   time = 0;
 
+  private arena: Arena;
+  private seed: number;
   private remoteTarget: Pose;
   private remoteSeq = -1;
   private seq = 0;
@@ -33,11 +35,14 @@ export class Session {
   constructor(
     private readonly link: PeerLink,
     host: boolean,
+    seed: number,
   ) {
     this.me = host ? 0 : 1;
-    this.match = host ? new Match() : null;
-    this.pose = { ...(SPAWNS[this.me] as Pose) };
-    this.remote = { ...(SPAWNS[otherPlayer(this.me)] as Pose) };
+    this.seed = seed;
+    this.arena = buildArena(seed);
+    this.match = host ? new Match(this.arena) : null;
+    this.pose = { ...(this.arena.spawns[this.me] as Pose) };
+    this.remote = { ...(this.arena.spawns[otherPlayer(this.me)] as Pose) };
     this.remoteTarget = { ...this.remote };
   }
 
@@ -55,6 +60,7 @@ export class Session {
       const cos = Math.cos(this.pose.yaw);
       const distance = MOVE_SPEED * dt;
       const next = moveWithCollision(
+        this.arena,
         this.pose.x,
         this.pose.z,
         (input.moveX * cos - input.moveY * sin) * distance,
@@ -82,7 +88,7 @@ export class Session {
     if (this.match) {
       for (const player of this.match.tick(dt)) {
         const opponent = player === 0 ? this.remoteTarget : this.pose;
-        const spawn = Match.spawnAwayFrom(opponent);
+        const spawn = this.match.spawnAwayFrom(opponent);
         this.spawn(player, spawn);
         this.link.send({ k: "spawn", player, spawn });
         this.publish();
@@ -111,6 +117,9 @@ export class Session {
       case "spawn":
         if (!this.match) this.spawn(message.player, message.spawn);
         return;
+      case "maze":
+        if (!this.match) this.loadMaze(message.seed);
+        return;
       case "rematch":
         if (this.match) this.rematch();
         return;
@@ -123,7 +132,10 @@ export class Session {
       return;
     }
     if (this.match.snapshot().winner === null) return;
-    this.match.reset();
+    // A fresh maze for every rematch.
+    this.loadMaze((this.seed + 1) >>> 0);
+    this.link.send({ k: "maze", seed: this.seed });
+    this.match.reset(this.arena);
     for (const player of [0, 1] as const) {
       this.spawn(player, player);
       this.link.send({ k: "spawn", player, spawn: player });
@@ -141,7 +153,7 @@ export class Session {
     if (this.match) {
       this.resolveShot(0, origin, dir, this.remoteTarget);
     } else {
-      this.addTracer(origin, pointAlong(origin, dir, rayWorld(origin, dir)), this.me);
+      this.addTracer(origin, pointAlong(origin, dir, rayWorld(this.arena, origin, dir)), this.me);
       this.link.send({ k: "fire", origin, dir });
     }
   }
@@ -168,8 +180,14 @@ export class Session {
     this.tracers.push({ from: [from[0], from[1] - 0.25, from[2]], to, by, born: this.time });
   }
 
+  private loadMaze(seed: number): void {
+    this.seed = seed;
+    this.arena = buildArena(seed);
+    useGame.setState({ seed });
+  }
+
   private spawn(player: PlayerIndex, index: number): void {
-    const point = SPAWNS[index];
+    const point = this.arena.spawns[index];
     if (!point) return;
     if (player === this.me) {
       this.pose = { ...point };

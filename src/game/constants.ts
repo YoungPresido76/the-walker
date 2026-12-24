@@ -1,4 +1,3 @@
-export const ARENA_HALF = 20;
 export const PLAYER_RADIUS = 0.45;
 export const PLAYER_HEIGHT = 1.8;
 export const EYE_HEIGHT = 1.55;

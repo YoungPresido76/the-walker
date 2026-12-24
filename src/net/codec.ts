@@ -70,6 +70,8 @@ export function parseMessage(raw: string): Message | null {
         : null;
     case "spawn":
       return isPlayer(m.player) && isNumber(m.spawn) ? { k: "spawn", player: m.player, spawn: m.spawn } : null;
+    case "maze":
+      return isNumber(m.seed) ? { k: "maze", seed: m.seed } : null;
     case "rematch":
       return { k: "rematch" };
     default:

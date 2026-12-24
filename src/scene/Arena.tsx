@@ -1,52 +1,53 @@
-import type { JSX } from "react";
-import { BOXES, type Box } from "../game/arena";
-import { ARENA_HALF } from "../game/constants";
+import { useLoader } from "@react-three/fiber";
+import { useLayoutEffect, useRef, type JSX } from "react";
+import { InstancedMesh, Mesh, Object3D } from "three";
+import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { ARENA_HALF, type Arena as ArenaData, type Wall } from "../game/arena";
 
+const BASE = `${import.meta.env.BASE_URL}assets/kaykit/`;
+const INNER_URL = `${BASE}barrier_4x1x4_blue.gltf`;
+const OUTER_URL = `${BASE}barrier_4x1x4_red.gltf`;
 const SIZE = ARENA_HALF * 2;
-const WALLS: Box[] = [
-  { x: 0, z: -ARENA_HALF - 0.5, w: SIZE + 2, d: 1, h: 4 },
-  { x: 0, z: ARENA_HALF + 0.5, w: SIZE + 2, d: 1, h: 4 },
-  { x: -ARENA_HALF - 0.5, z: 0, w: 1, d: SIZE, h: 4 },
-  { x: ARENA_HALF + 0.5, z: 0, w: 1, d: SIZE, h: 4 },
-];
 
-function Block({ box, color, trim }: { box: Box; color: string; trim: string }): JSX.Element {
-  return (
-    <group position={[box.x, 0, box.z]}>
-      <mesh position={[0, box.h / 2, 0]}>
-        <boxGeometry args={[box.w, box.h, box.d]} />
-        <meshStandardMaterial color={color} flatShading roughness={0.7} metalness={0.4} />
-      </mesh>
-      <mesh position={[0, box.h + 0.05, 0]}>
-        <boxGeometry args={[box.w + 0.08, 0.1, box.d + 0.08]} />
-        <meshBasicMaterial color={trim} />
-      </mesh>
-    </group>
-  );
+/** Draws every wall of one kind in a single draw call. */
+function Walls({ url, walls }: { url: string; walls: Wall[] }): JSX.Element | null {
+  const gltf = useLoader(GLTFLoader, url);
+  const ref = useRef<InstancedMesh>(null);
+  let source: Mesh | undefined;
+  gltf.scene.traverse((child) => {
+    if (!source && child instanceof Mesh) source = child;
+  });
+
+  useLayoutEffect(() => {
+    const mesh = ref.current;
+    if (!mesh) return;
+    const dummy = new Object3D();
+    walls.forEach((wall, i) => {
+      dummy.position.set(wall.x, 0, wall.z);
+      dummy.rotation.set(0, wall.alongX ? 0 : Math.PI / 2, 0);
+      // A hair shorter in one direction stops flickering where walls cross.
+      dummy.scale.set(1, wall.alongX ? 1 : 0.995, 1);
+      dummy.updateMatrix();
+      mesh.setMatrixAt(i, dummy.matrix);
+    });
+    mesh.instanceMatrix.needsUpdate = true;
+    mesh.computeBoundingSphere();
+  }, [walls]);
+
+  if (!source) return null;
+  return <instancedMesh key={walls.length} ref={ref} args={[source.geometry, source.material, walls.length]} />;
 }
 
-export function Arena(): JSX.Element {
+export function Arena({ arena }: { arena: ArenaData }): JSX.Element {
   return (
     <group>
       <mesh rotation={[-Math.PI / 2, 0, 0]}>
         <planeGeometry args={[SIZE, SIZE]} />
         <meshStandardMaterial color="#121a33" roughness={0.9} />
       </mesh>
-      <gridHelper args={[SIZE, 20, "#2f6bff", "#223a70"]} position={[0, 0.01, 0]} />
-      {WALLS.map((box, i) => (
-        <Block key={`wall-${i}`} box={box} color="#18213f" trim="#7b5cff" />
-      ))}
-      {BOXES.map((box, i) => (
-        <Block key={`cover-${i}`} box={box} color="#2b3a66" trim="#38e8ff" />
-      ))}
-      {[-28, 28].flatMap((x) =>
-        [-28, 0, 28].map((z) => (
-          <mesh key={`${x}:${z}`} position={[x, 6, z]} rotation={[0, x + z, 0]}>
-            <coneGeometry args={[3, 14, 5]} />
-            <meshStandardMaterial color="#1b2450" emissive="#1c1450" flatShading />
-          </mesh>
-        )),
-      )}
+      <gridHelper args={[SIZE, 18, "#2f6bff", "#223a70"]} position={[0, 0.01, 0]} />
+      <Walls url={INNER_URL} walls={arena.walls.filter((w) => !w.outer)} />
+      <Walls url={OUTER_URL} walls={arena.walls.filter((w) => w.outer)} />
     </group>
   );
 }

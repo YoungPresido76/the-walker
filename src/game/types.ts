@@ -27,4 +27,5 @@ export type Message =
   | { k: "tracer"; from: Vec3; to: Vec3 }
   | ({ k: "snapshot" } & MatchSnapshot)
   | { k: "spawn"; player: PlayerIndex; spawn: number }
-  | { k: "rematch" };
+  | { k: "rematch" }
+  | { k: "maze"; seed: number };

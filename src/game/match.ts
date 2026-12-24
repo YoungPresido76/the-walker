@@ -1,4 +1,4 @@
-import { rayPlayer, rayWorld, SPAWNS } from "./arena";
+import { rayPlayer, rayWorld, type Arena } from "./arena";
 import { DAMAGE, FIRE_INTERVAL, MAX_HP, RESPAWN_SECONDS, SCORE_TO_WIN } from "./constants";
 import type { MatchSnapshot, PlayerIndex, Pose, Vec3 } from "./types";
 
@@ -17,6 +17,8 @@ export class Match {
   private respawnIn: [number, number] = [0, 0];
   private lastShot: [number, number] = [-Infinity, -Infinity];
 
+  constructor(private arena: Arena) {}
+
   snapshot(): MatchSnapshot {
     return { hp: [this.hp[0], this.hp[1]], score: [this.score[0], this.score[1]], winner: this.winner };
   }
@@ -28,7 +30,7 @@ export class Match {
     this.lastShot[shooter] = now;
 
     const victim = otherPlayer(shooter);
-    const wall = rayWorld(origin, dir);
+    const wall = rayWorld(this.arena, origin, dir);
     const body = this.hp[victim] > 0 ? rayPlayer(origin, dir, target) : null;
     if (body === null || body >= wall) return { distance: wall, changed: false };
 
@@ -57,10 +59,10 @@ export class Match {
   }
 
   /** Picks the spawn farthest from the opponent. */
-  static spawnAwayFrom(opponent: Pose): number {
+  spawnAwayFrom(opponent: Pose): number {
     let best = 0;
     let bestDistance = -1;
-    SPAWNS.forEach((s, i) => {
+    this.arena.spawns.forEach((s, i) => {
       const distance = Math.hypot(s.x - opponent.x, s.z - opponent.z);
       if (distance > bestDistance) {
         best = i;
@@ -70,7 +72,8 @@ export class Match {
     return best;
   }
 
-  reset(): void {
+  reset(arena: Arena): void {
+    this.arena = arena;
     this.hp = [MAX_HP, MAX_HP];
     this.score = [0, 0];
     this.winner = null;
