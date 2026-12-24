@@ -32,7 +32,10 @@ export function App(): JSX.Element {
   const screen = useGame((s) => s.screen);
   if (screen === "playing") return <Match />;
   return (
-    <main className="screen h-full overflow-y-auto">
+    <main
+      className="screen h-full overflow-y-auto"
+      style={{ backgroundImage: `url(${import.meta.env.BASE_URL}assets/ui/menu-bg.jpg)` }}
+    >
       {screen === "menu" ? <Menu /> : <Pairing key={screen} role={screen} />}
     </main>
   );

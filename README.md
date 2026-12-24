@@ -1,6 +1,6 @@
 # The Walker
 
-A low-poly sci-fi 1v1 shooter. Two devices, same Wi-Fi or hotspot, no game server. First to 10 eliminations wins.
+A low-poly sci-fi 1v1 maze shooter. The maze is mirrored for fairness and changes every match. Two devices, same Wi-Fi or hotspot, no game server. First to 10 eliminations wins.
 
 ## Play
 
@@ -15,6 +15,12 @@ Without a camera, copy each code and paste it on the other device.
 |---|---|---|---|
 | Computer | WASD or arrows | Mouse (click to lock) | Left click or Space |
 | Phone | Left stick | Drag right side | Fire button |
+
+## Assets
+
+- Walls: [KayKit Platformer Pack](https://www.kaylousberg.com) by Kay Lousberg, CC0.
+- Button frame: Sci Fi Game UI by [SunGraphica](https://sungraphica.itch.io/).
+- Menu background and crosshair: UI packs from the `source-packs` release.
 
 ## Limits
 

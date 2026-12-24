@@ -1,6 +1,7 @@
 import { Canvas, useFrame } from "@react-three/fiber";
-import { useRef, type JSX } from "react";
+import { Suspense, useMemo, useRef, type JSX } from "react";
 import { Vector3, type Group, type Mesh, type MeshBasicMaterial } from "three";
+import { buildArena } from "../game/arena";
 import { EYE_HEIGHT, PLAYER_COLORS } from "../game/constants";
 import { getSession } from "../game/controller";
 import { useGame } from "../game/store";
@@ -15,6 +16,8 @@ function World(): JSX.Element {
   const me = useGame((s) => s.me);
   const enemy = me === 0 ? 1 : 0;
   const enemyAlive = useGame((s) => s.hp[enemy] > 0);
+  const seed = useGame((s) => s.seed);
+  const arena = useMemo(() => buildArena(seed), [seed]);
   const robot = useRef<Group>(null);
   const blaster = useRef<Group>(null);
   const tracers = useRef<(Mesh | null)[]>([]);
@@ -50,7 +53,7 @@ function World(): JSX.Element {
 
   return (
     <>
-      <Arena />
+      <Arena arena={arena} />
       <Robot ref={robot} color={PLAYER_COLORS[enemy]} />
       <group ref={blaster}>
         <mesh position={[0.24, -0.22, -0.55]}>
@@ -79,7 +82,9 @@ export function GameScene(): JSX.Element {
       <fog attach="fog" args={["#070a18", 25, 75]} />
       <hemisphereLight args={["#9fc4ff", "#1a1030", 1.4]} />
       <directionalLight position={[10, 18, 6]} intensity={1.6} />
-      <World />
+      <Suspense fallback={null}>
+        <World />
+      </Suspense>
     </Canvas>
   );
 }
