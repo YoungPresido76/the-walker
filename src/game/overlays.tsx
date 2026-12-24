@@ -26,7 +26,7 @@ export function requestLock(el: HTMLElement | null) {
 function OverlayCard({ children }: { children: React.ReactNode }) {
   return (
     <div className="overlay-backdrop absolute inset-0 z-30 flex items-end justify-center bg-bg/72 px-4 pb-10 pt-24 sm:items-center sm:p-6">
-      <div className="overlay-in w-full max-w-md rounded-xl border border-border bg-surface p-6 shadow-panel sm:p-8">
+      <div className="overlay-in w-full max-w-md sys rounded-xl p-6 shadow-panel sm:p-8">
         {children}
       </div>
     </div>
@@ -129,11 +129,11 @@ export function WinOverlay({
         {mode === "underground" ? (fullClear ? "You gathered it all and slipped away" : "You made it out with what you had") : "You found the way out"}
       </h2>
       <div className="mt-6 grid grid-cols-2 gap-3">
-        <div className="rounded-md bg-surface-2 px-4 py-3">
+        <div className="sys rounded-md px-4 py-3">
           <p className="text-xs text-faint">Time</p>
           <p className="mt-1 font-mono text-xl tabular-nums text-fg">{formatTime(time)}</p>
         </div>
-        <div className="rounded-md bg-surface-2 px-4 py-3">
+        <div className="sys rounded-md px-4 py-3">
           <p className="text-xs text-faint">{mode === "underground" ? "Shards" : "Orbs"}</p>
           <p className="mt-1 font-mono text-xl tabular-nums text-fg">
             {collected}/{total}
@@ -332,30 +332,30 @@ export function Hud({
             <span className="sr-only">Tap to {mapExpanded ? "close" : "open"} full map</span>
           </button>
           <div className="flex flex-col items-end gap-2">
-            <div className="rounded-md border border-border bg-surface/80 px-3 py-1.5 text-right">
+            <div className="sys rounded-md px-3 py-1.5 text-right">
               <p className="text-[10px] tracking-wide text-faint uppercase">{runtime.mode === "spirit" ? "Spirit Grove" : runtime.mode === "underground" ? "Hollow Below" : "Garden Maze"}</p>
               <p className="text-[10px] capitalize text-muted">{runtime.difficulty}</p>
             </div>
-            <div className="rounded-md border border-border bg-surface/80 px-3 py-2">
+            <div className="sys rounded-md px-3 py-2">
               <p className="text-[10px] tracking-wide text-faint uppercase">Time</p>
               <span ref={timeRef} className="font-mono text-sm tabular-nums text-fg">
                 0:00.00
               </span>
             </div>
-            <div className="flex items-center gap-1.5 rounded-md border border-border bg-surface/80 px-3 py-2">
+            <div className="flex items-center gap-1.5 sys rounded-md px-3 py-2">
               <Flower2 className="size-3.5 text-accent" strokeWidth={1.75} />
               <span ref={collectRef} className="font-mono text-sm tabular-nums text-fg">
                 {collected}/{runtime.mode === "underground" ? shardsRequired : total}
               </span>
               <span ref={bonusRef} className="font-mono text-[10px] tabular-nums text-[#e585ac]" />
             </div>
-            <div className="flex items-center gap-1.5 rounded-md border border-border bg-surface/80 px-3 py-2">
+            <div className="flex items-center gap-1.5 sys rounded-md px-3 py-2">
               <Eye className="size-3.5 text-accent" strokeWidth={1.75} />
               <span className="font-mono text-sm tabular-nums text-fg">{peeks}</span>
               <span className="text-[10px] tracking-wide text-faint uppercase">peeks</span>
             </div>
             {runtime.mode === "underground" ? (
-              <div className={`min-w-[126px] rounded-md border bg-slate-950/75 px-3 py-2 ${battery < 22 ? "border-red-300/50" : "border-amber-200/20"}`}>
+              <div className={`min-w-[126px] sys rounded-md border px-3 py-2 ${battery < 22 ? "border-red-300/50" : "border-amber-200/20"}`}>
                 <div className="flex items-center justify-between gap-2">
                   {flashlightMode > 0 ? (
                     <Flashlight className={`size-3.5 ${flashlightMode === 2 ? "text-amber-200" : "text-amber-200/55"}`} strokeWidth={1.75} />
