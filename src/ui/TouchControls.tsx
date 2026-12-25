@@ -1,5 +1,5 @@
 import { useRef, useState, type JSX, type PointerEvent } from "react";
-import { getSession } from "../game/controller";
+import { getGame } from "../game/controller";
 
 const STICK_RADIUS = 52;
 
@@ -19,20 +19,20 @@ export function TouchControls(): JSX.Element {
       y = (y / length) * STICK_RADIUS;
     }
     setKnob({ x, y });
-    getSession()?.input.setStick(x / STICK_RADIUS, -y / STICK_RADIUS);
+    getGame()?.input.setStick(x / STICK_RADIUS, -y / STICK_RADIUS);
   };
 
   const endStick = (e: PointerEvent<HTMLElement>): void => {
     if (stickId.current !== e.pointerId) return;
     stickId.current = null;
     setKnob({ x: 0, y: 0 });
-    getSession()?.input.setStick(0, 0);
+    getGame()?.input.setStick(0, 0);
   };
 
   const moveLook = (e: PointerEvent<HTMLElement>): void => {
     const last = look.current;
     if (!last || last.id !== e.pointerId) return;
-    getSession()?.input.addTouchLook(e.clientX - last.x, e.clientY - last.y);
+    getGame()?.input.addTouchLook(e.clientX - last.x, e.clientY - last.y);
     look.current = { id: e.pointerId, x: e.clientX, y: e.clientY };
   };
 
@@ -75,16 +75,16 @@ export function TouchControls(): JSX.Element {
           e.currentTarget.setPointerCapture(e.pointerId);
           // Dragging from the fire button also aims.
           look.current = { id: e.pointerId, x: e.clientX, y: e.clientY };
-          getSession()?.input.setTouchFire(true);
+          getGame()?.input.setTouchFire(true);
         }}
         onPointerMove={moveLook}
         onPointerUp={(e) => {
           endLook(e);
-          getSession()?.input.setTouchFire(false);
+          getGame()?.input.setTouchFire(false);
         }}
         onPointerCancel={(e) => {
           endLook(e);
-          getSession()?.input.setTouchFire(false);
+          getGame()?.input.setTouchFire(false);
         }}
       >
         Fire
