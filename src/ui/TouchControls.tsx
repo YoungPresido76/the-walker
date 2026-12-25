@@ -1,7 +1,7 @@
 import { useRef, useState, type JSX, type PointerEvent } from "react";
 import { getGame } from "../game/controller";
 
-const STICK_RADIUS = 52;
+const STICK_RADIUS = 48;
 
 export function TouchControls(): JSX.Element {
   const stickId = useRef<number | null>(null);
@@ -29,6 +29,11 @@ export function TouchControls(): JSX.Element {
     getGame()?.input.setStick(0, 0);
   };
 
+  const startLook = (e: PointerEvent<HTMLElement>): void => {
+    e.currentTarget.setPointerCapture(e.pointerId);
+    look.current = { id: e.pointerId, x: e.clientX, y: e.clientY };
+  };
+
   const moveLook = (e: PointerEvent<HTMLElement>): void => {
     const last = look.current;
     if (!last || last.id !== e.pointerId) return;
@@ -40,20 +45,22 @@ export function TouchControls(): JSX.Element {
     if (look.current?.id === e.pointerId) look.current = null;
   };
 
+  const stopFire = (e: PointerEvent<HTMLElement>): void => {
+    endLook(e);
+    getGame()?.input.setTouchFire(false);
+  };
+
   return (
     <div className="absolute inset-0">
       <div
         className="absolute inset-y-0 right-0 w-1/2"
-        onPointerDown={(e) => {
-          e.currentTarget.setPointerCapture(e.pointerId);
-          look.current = { id: e.pointerId, x: e.clientX, y: e.clientY };
-        }}
+        onPointerDown={startLook}
         onPointerMove={moveLook}
         onPointerUp={endLook}
         onPointerCancel={endLook}
       />
       <div
-        className="absolute bottom-8 left-8 grid h-32 w-32 place-items-center rounded-full border border-cyan-300/50 bg-cyan-300/10"
+        className="absolute bottom-6 left-6 grid h-32 w-32 place-items-center rounded-full border border-cyan-300/50 bg-cyan-300/10"
         onPointerDown={(e) => {
           e.currentTarget.setPointerCapture(e.pointerId);
           stickId.current = e.pointerId;
@@ -63,31 +70,28 @@ export function TouchControls(): JSX.Element {
         onPointerUp={endStick}
         onPointerCancel={endStick}
       >
-        <div
-          className="h-14 w-14 rounded-full bg-cyan-200/70"
-          style={{ transform: `translate(${knob.x}px, ${knob.y}px)` }}
-        />
+        <div className="h-14 w-14 rounded-full bg-cyan-200/70" style={{ transform: `translate(${knob.x}px, ${knob.y}px)` }} />
       </div>
       <button
         type="button"
-        className="absolute bottom-10 right-8 h-24 w-24 rounded-full border-2 border-pink-300 bg-pink-500/30 font-bold uppercase"
+        className="absolute bottom-16 right-6 h-24 w-24 rounded-full border-2 border-pink-300 bg-pink-500/30 font-bold uppercase"
         onPointerDown={(e) => {
-          e.currentTarget.setPointerCapture(e.pointerId);
           // Dragging from the fire button also aims.
-          look.current = { id: e.pointerId, x: e.clientX, y: e.clientY };
+          startLook(e);
           getGame()?.input.setTouchFire(true);
         }}
         onPointerMove={moveLook}
-        onPointerUp={(e) => {
-          endLook(e);
-          getGame()?.input.setTouchFire(false);
-        }}
-        onPointerCancel={(e) => {
-          endLook(e);
-          getGame()?.input.setTouchFire(false);
-        }}
+        onPointerUp={stopFire}
+        onPointerCancel={stopFire}
       >
         Fire
+      </button>
+      <button
+        type="button"
+        className="absolute bottom-6 right-36 h-16 w-16 rounded-full border border-cyan-300 bg-cyan-500/20 text-xs font-bold uppercase"
+        onPointerDown={() => getGame()?.input.requestReload()}
+      >
+        Reload
       </button>
     </div>
   );

@@ -1,4 +1,3 @@
-export type PlayerIndex = 0 | 1;
 export type Vec3 = [number, number, number];
 
 export interface Pose {
@@ -8,32 +7,39 @@ export interface Pose {
   pitch: number;
 }
 
-export interface MatchSnapshot {
-  hp: [number, number];
-  score: [number, number];
-  winner: PlayerIndex | null;
-}
-
-export interface Tracer {
-  from: Vec3;
-  to: Vec3;
-  by: PlayerIndex;
-  born: number;
-}
-
-export type Message =
-  | ({ k: "pose"; seq: number } & Pose)
-  | { k: "fire"; origin: Vec3; dir: Vec3 }
-  | { k: "tracer"; from: Vec3; to: Vec3 }
-  | ({ k: "snapshot" } & MatchSnapshot)
-  | { k: "spawn"; player: PlayerIndex; spawn: number }
-  | { k: "rematch" }
-  | { k: "maze"; seed: number };
-
-export type Mode = "duel" | "solo";
+export type Mode = "solo" | "duel" | "teams" | "ffa";
+export type VersusMode = Exclude<Mode, "solo">;
+export type NetKind = "online" | "lan";
+export type MapId = "neon" | "reactor" | "verdant";
+export type GunId = "pistol" | "rifle" | "scatter" | "sniper";
+export type CharacterId = "nova" | "ranger" | "rogue" | "bolt" | "vex";
 export type EnemyKind = "drone" | "walker" | "heavy";
 
 export interface EnemyRef {
   id: number;
   kind: EnemyKind;
+}
+
+/** A player as listed in the lobby and at the start of a match. */
+export interface LobbyPlayer {
+  id: number;
+  name: string;
+  team: number;
+  character: CharacterId;
+  gun: GunId;
+  bot: boolean;
+}
+
+export interface PlayerState extends LobbyPlayer, Pose {
+  hp: number;
+  kills: number;
+  deaths: number;
+}
+
+export interface Tracer {
+  from: Vec3;
+  to: Vec3;
+  color: string;
+  born: number;
+  life: number;
 }

@@ -1,39 +1,31 @@
 # The Walker
 
-A low-poly sci-fi 1v1 maze shooter. The maze is mirrored for fairness and changes every match. Two devices, same Wi-Fi or hotspot, no game server. First to 10 eliminations wins.
+A first-person, low-poly sci-fi maze shooter for phones and computers. Play in landscape on phones.
 
-## AI mode
+## Modes
 
-Choose **AI mode** to play alone: clear 5 waves of robots that hunt you through the maze. Health refills between waves. Play in landscape on phones.
+| Mode | Players | Goal |
+|---|---|---|
+| AI survival | 1 | Survive 5 waves of robots |
+| 1v1 Duel | 2 | First to 7 |
+| 2v2 Teams | 4 | First team to 15 |
+| Free for all | 2 to 4 | First to 10 |
 
-## Play with a friend
+Empty places in a match can be filled with bots. Three maps (Neon Grid, Reactor, Deep Vault) generate a new mirrored maze every match.
 
-1. Put both devices on the same Wi-Fi or phone hotspot and open the game on each.
-2. One player taps **Host** and shows the QR code.
-3. The other taps **Join**, scans it, and shows the reply code.
-4. The host taps **Next: scan their reply** and scans it.
+## Controls
 
-Without a camera, copy each code and paste it on the other device.
+| | Move | Aim | Fire | Reload |
+|---|---|---|---|---|
+| Computer | WASD or arrows | Mouse (click to lock) | Left click or Space | R |
+| Phone | Left stick | Drag right side | Fire button | Reload button |
 
-| | Move | Aim | Fire |
-|---|---|---|---|
-| Computer | WASD or arrows | Mouse (click to lock) | Left click or Space |
-| Phone | Left stick | Drag right side | Fire button |
+## Connecting
 
-## Assets
+- **Online:** the host opens a lobby and shares the 5-letter room code. Uses the free public [PeerJS](https://peerjs.com) service to introduce players.
+- **Local Wi-Fi:** join the same network or hotspot, then pair by scanning QR codes. Match traffic stays on the local network. The page itself still needs internet to load.
 
-- Walls: [KayKit Platformer Pack](https://www.kaylousberg.com) by Kay Lousberg, CC0.
-- Button frame: Sci Fi Game UI by [SunGraphica](https://sungraphica.itch.io/).
-- Menu background and crosshair: UI packs from the `source-packs` release.
-
-- Robots: Sci-Fi Essentials Kit by [Quaternius](https://quaternius.com), CC0.
-- Blaster and characters: [Kenney](https://www.kenney.nl), CC0.
-
-## Limits
-
-- The page needs internet to load. Match traffic then stays on the local network.
-- Bluetooth is not supported: browsers cannot host a Bluetooth connection.
-- Some public or school networks block device-to-device traffic. Use a hotspot there.
+Bluetooth is not supported, because browsers cannot host a Bluetooth connection. Some mobile or school networks block device-to-device connections; try another network or a hotspot.
 
 ## Development
 
@@ -44,3 +36,11 @@ npm run build
 ```
 
 Camera scanning requires HTTPS or `localhost`. Pull requests are build-checked; pushes to `main` deploy to GitHub Pages.
+
+## Assets
+
+- Walls: [KayKit Platformer Pack](https://www.kaylousberg.com) by Kay Lousberg, CC0.
+- Robots and crates: Sci-Fi Essentials Kit by [Quaternius](https://quaternius.com), CC0.
+- Blasters and characters: [Kenney](https://www.kenney.nl), CC0.
+- Menu frame: Sci Fi Game UI by [SunGraphica](https://sungraphica.itch.io/).
+- Crosshair: UI pack from the `source-packs` release.

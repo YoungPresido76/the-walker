@@ -1,15 +1,5 @@
-export const MAZE_SIZE = 9;
-/** Share of the remaining walls removed to create loops and flanking routes. */
-const LOOP_CHANCE = 0.18;
-
-export interface Maze {
-  isOpen(ax: number, az: number, bx: number, bz: number): boolean;
-}
-
-type Edge = [number, number];
-
-/** mulberry32: both devices build the same maze from the same seed. */
-function random(seed: number): () => number {
+/** Both devices build the same maze from the same seed. */
+export function random(seed: number): () => number {
   let state = seed >>> 0;
   return () => {
     state = (state + 0x6d2b79f5) >>> 0;
@@ -20,20 +10,19 @@ function random(seed: number): () => number {
   };
 }
 
-export function seedFrom(text: string): number {
-  let hash = 2166136261;
-  for (let i = 0; i < text.length; i += 1) {
-    hash = Math.imul(hash ^ text.charCodeAt(i), 16777619);
-  }
-  return hash >>> 0;
+export interface Maze {
+  size: number;
+  isOpen(ax: number, az: number, bx: number, bz: number): boolean;
 }
+
+type Edge = [number, number];
 
 const key = (a: number, b: number): string => (a < b ? `${a}:${b}` : `${b}:${a}`);
 
-/** A connected maze with 180° symmetry, so neither side has an advantage. */
-export function generateMaze(seed: number): Maze {
+/** A connected maze with 180° symmetry. `size` must be odd. */
+export function generateMaze(seed: number, size: number, loops: number, plaza: number): Maze {
   const next = random(seed);
-  const total = MAZE_SIZE * MAZE_SIZE;
+  const total = size * size;
   const parent = Array.from({ length: total }, (_, i) => i);
   const find = (i: number): number => {
     let node = i;
@@ -50,30 +39,37 @@ export function generateMaze(seed: number): Maze {
   };
 
   const edges: Edge[] = [];
-  for (let z = 0; z < MAZE_SIZE; z += 1) {
-    for (let x = 0; x < MAZE_SIZE; x += 1) {
-      const cell = z * MAZE_SIZE + x;
-      if (x + 1 < MAZE_SIZE) edges.push([cell, cell + 1]);
-      if (z + 1 < MAZE_SIZE) edges.push([cell, cell + MAZE_SIZE]);
+  for (let z = 0; z < size; z += 1) {
+    for (let x = 0; x < size; x += 1) {
+      const cell = z * size + x;
+      if (x + 1 < size) edges.push([cell, cell + 1]);
+      if (z + 1 < size) edges.push([cell, cell + size]);
     }
   }
-  const keyed = edges.map((edge) => ({ edge, order: next() }));
-  keyed.sort((a, b) => a.order - b.order);
+
+  const middle = (size - 1) / 2;
+  const inPlaza = (cell: number): boolean =>
+    plaza > 0 && Math.abs((cell % size) - middle) <= plaza && Math.abs(Math.floor(cell / size) - middle) <= plaza;
 
   const open = new Set<string>();
+  const keyed = edges.map((edge) => ({ edge, order: next() }));
+  keyed.sort((a, b) => a.order - b.order);
+  // The plaza is joined first so the maze grows around it.
+  keyed.sort((a, b) => Number(b.edge.every(inPlaza)) - Number(a.edge.every(inPlaza)));
+
   for (const { edge } of keyed) {
     const mirror: Edge = [total - 1 - edge[0], total - 1 - edge[1]];
     const first = join(edge);
     const second = join(mirror);
-    if (first || second || next() < LOOP_CHANCE) {
+    if (first || second || edge.every(inPlaza) || next() < loops) {
       open.add(key(...edge));
       open.add(key(...mirror));
     }
   }
 
-  const inside = (x: number, z: number): boolean => x >= 0 && z >= 0 && x < MAZE_SIZE && z < MAZE_SIZE;
+  const inside = (x: number, z: number): boolean => x >= 0 && z >= 0 && x < size && z < size;
   return {
-    isOpen: (ax, az, bx, bz) =>
-      inside(ax, az) && inside(bx, bz) && open.has(key(az * MAZE_SIZE + ax, bz * MAZE_SIZE + bx)),
+    size,
+    isOpen: (ax, az, bx, bz) => inside(ax, az) && inside(bx, bz) && open.has(key(az * size + ax, bz * size + bx)),
   };
 }

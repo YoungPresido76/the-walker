@@ -1,5 +1,3 @@
-import type { Message, Vec3 } from "../game/types";
-
 export interface Signal {
   type: "offer" | "answer";
   sdp: string;
@@ -39,42 +37,4 @@ export async function decodeSignal(code: string, expected: Signal["type"]): Prom
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
-}
-
-const isNumber = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
-const isVec3 = (v: unknown): v is Vec3 => Array.isArray(v) && v.length === 3 && v.every(isNumber);
-const isPair = (v: unknown): v is [number, number] => Array.isArray(v) && v.length === 2 && v.every(isNumber);
-const isPlayer = (v: unknown): v is 0 | 1 => v === 0 || v === 1;
-
-/** Validates everything that arrives from the other device. */
-export function parseMessage(raw: string): Message | null {
-  let m: unknown;
-  try {
-    m = JSON.parse(raw);
-  } catch {
-    return null;
-  }
-  if (!isRecord(m)) return null;
-  switch (m.k) {
-    case "pose":
-      return isNumber(m.seq) && isNumber(m.x) && isNumber(m.z) && isNumber(m.yaw) && isNumber(m.pitch)
-        ? { k: "pose", seq: m.seq, x: m.x, z: m.z, yaw: m.yaw, pitch: m.pitch }
-        : null;
-    case "fire":
-      return isVec3(m.origin) && isVec3(m.dir) ? { k: "fire", origin: m.origin, dir: m.dir } : null;
-    case "tracer":
-      return isVec3(m.from) && isVec3(m.to) ? { k: "tracer", from: m.from, to: m.to } : null;
-    case "snapshot":
-      return isPair(m.hp) && isPair(m.score) && (m.winner === null || isPlayer(m.winner))
-        ? { k: "snapshot", hp: m.hp, score: m.score, winner: m.winner }
-        : null;
-    case "spawn":
-      return isPlayer(m.player) && isNumber(m.spawn) ? { k: "spawn", player: m.player, spawn: m.spawn } : null;
-    case "maze":
-      return isNumber(m.seed) ? { k: "maze", seed: m.seed } : null;
-    case "rematch":
-      return { k: "rematch" };
-    default:
-      return null;
-  }
 }

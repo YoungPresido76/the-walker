@@ -1,10 +1,24 @@
 import { useEffect, type JSX } from "react";
 import { getGame } from "./game/controller";
-import { useGame } from "./game/store";
+import { useGame, type Screen } from "./game/store";
 import { GameScene } from "./scene/GameScene";
+import { MenuScene } from "./scene/MenuScene";
+import { Home } from "./ui/Home";
 import { Hud } from "./ui/Hud";
-import { Menu } from "./ui/Menu";
-import { Pairing } from "./ui/Pairing";
+import { Intro } from "./ui/Intro";
+import { Join } from "./ui/Join";
+import { Loadout } from "./ui/Loadout";
+import { Lobby } from "./ui/Lobby";
+import { Setup } from "./ui/Setup";
+
+const SCREENS: Record<Exclude<Screen, "playing">, () => JSX.Element> = {
+  intro: Intro,
+  home: Home,
+  loadout: Loadout,
+  setup: Setup,
+  join: Join,
+  lobby: Lobby,
+};
 
 function Match(): JSX.Element {
   const winner = useGame((s) => s.winner);
@@ -31,12 +45,15 @@ function Match(): JSX.Element {
 export function App(): JSX.Element {
   const screen = useGame((s) => s.screen);
   if (screen === "playing") return <Match />;
+  const Current = SCREENS[screen];
   return (
-    <main
-      className="screen h-full overflow-y-auto"
-      style={{ backgroundImage: `url(${import.meta.env.BASE_URL}assets/ui/menu-bg.jpg)` }}
-    >
-      {screen === "menu" ? <Menu /> : <Pairing key={screen} role={screen} />}
+    <main className="relative h-full">
+      <div className="absolute inset-0">
+        <MenuScene />
+      </div>
+      <div className={`absolute inset-0 overflow-y-auto ${screen === "loadout" ? "" : "bg-slate-950/65"}`}>
+        <Current />
+      </div>
     </main>
   );
 }

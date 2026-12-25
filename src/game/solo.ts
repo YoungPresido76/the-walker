@@ -1,11 +1,12 @@
-import { buildArena, direction, pointAlong, rayBox, rayWorld, type Arena } from "./arena";
-import { DAMAGE, EYE_HEIGHT, FIRE_INTERVAL, MAX_HP, PLAYER_HEIGHT, PLAYER_RADIUS, TRACER_SECONDS, WAVES } from "./constants";
-import { cellIndex, cellPosition, distanceField, ENEMY_STATS, updateEnemy, type Attack, type Enemy } from "./enemies";
+import { applyInput, buildArena, cellIndex, cellPosition, direction, distanceField, pointAlong, rayBox, rayWorld, type Arena } from "./arena";
+import { sounds } from "./audio";
+import { EYE_HEIGHT, MAX_HP, PLAYER_HEIGHT, PLAYER_RADIUS, TEAM_COLORS, WAVES } from "./config";
+import { ENEMY_STATS, updateEnemy, type Attack, type Enemy } from "./enemies";
 import type { Game } from "./game";
+import { Gun, hitPoint, makeTracer, spreadDirections, viewMuzzle } from "./gun";
 import { GameInput } from "./input";
-import { applyInput } from "./movement";
-import { initialState, useGame } from "./store";
-import type { EnemyKind, Pose, Tracer, Vec3 } from "./types";
+import { freshMatch, useGame } from "./store";
+import type { EnemyKind, GunId, MapId, Pose, Tracer, Vec3 } from "./types";
 
 export interface Bolt {
   position: Vec3;
@@ -25,10 +26,11 @@ function waveKinds(wave: number): EnemyKind[] {
   });
 }
 
-/** Single-player mode: clear waves of robots that hunt you through the maze. */
+/** Single player: clear waves of robots that hunt you through the maze. */
 export class Solo implements Game {
   readonly input = new GameInput();
-  arena: Arena = buildArena(1);
+  readonly gun: Gun;
+  arena: Arena;
   pose: Pose = { x: 0, z: 0, yaw: 0, pitch: 0 };
   tracers: Tracer[] = [];
   enemies: Enemy[] = [];
@@ -38,23 +40,32 @@ export class Solo implements Game {
 
   private queue: EnemyKind[] = [];
   private spawnIn = 0;
-  private cooldown = 0;
   private nextId = 0;
   private wave = 1;
+  private hp = MAX_HP;
+
+  constructor(
+    private readonly map: MapId,
+    gun: GunId,
+  ) {
+    this.gun = new Gun(gun);
+    this.arena = buildArena(map, 1);
+  }
 
   restart(): void {
     const seed = Math.floor(Math.random() * 0xffffffff);
-    this.arena = buildArena(seed);
+    this.arena = buildArena(this.map, seed);
     this.pose = { ...(this.arena.spawns[0] as Pose) };
     this.tracers = [];
     this.enemies = [];
     this.bolts = [];
     this.wave = 1;
+    this.hp = MAX_HP;
     this.queue = waveKinds(1);
     this.spawnIn = 2;
-    this.cooldown = 0;
     this.lastShot = -1;
-    useGame.setState((s) => ({ ...initialState, ready: s.ready, screen: "playing", mode: "solo", seed }));
+    this.gun.refill();
+    useGame.setState({ ...freshMatch(), ammo: this.gun.ammo, screen: "playing", mode: "solo", map: this.map, seed });
   }
 
   step(dt: number): void {
@@ -62,45 +73,55 @@ export class Solo implements Game {
     const input = this.input.sample();
     const playing = useGame.getState().winner === null;
     applyInput(this.arena, this.pose, input, dt, playing);
-    this.tracers = this.tracers.filter((t) => this.time - t.born < TRACER_SECONDS);
+    this.tracers = this.tracers.filter((t) => this.time - t.born < t.life);
     if (!playing) return;
 
-    this.cooldown = Math.max(0, this.cooldown - dt);
-    if (input.firing && this.cooldown === 0) {
-      this.cooldown = FIRE_INTERVAL;
-      this.fire();
-    }
+    this.gun.tick(dt);
+    if ((input.reload || this.gun.ammo === 0) && this.gun.reload()) sounds.reload();
+    if (input.firing && this.gun.fire()) this.fire();
     this.spawn(dt);
     this.updateEnemies(dt);
     this.updateBolts(dt);
     this.advanceWave();
+    this.publishAmmo();
+  }
+
+  private publishAmmo(): void {
+    const state = useGame.getState();
+    const reloading = this.gun.reloadLeft > 0;
+    if (state.ammo !== this.gun.ammo || state.reloading !== reloading) {
+      useGame.setState({ ammo: this.gun.ammo, reloading });
+    }
   }
 
   private fire(): void {
     this.lastShot = this.time;
+    sounds.shot(this.gun.id);
     const origin: Vec3 = [this.pose.x, EYE_HEIGHT, this.pose.z];
-    const dir = direction(this.pose.yaw, this.pose.pitch);
-    let distance = rayWorld(this.arena, origin, dir);
-    let victim: Enemy | null = null;
-    for (const enemy of this.enemies) {
-      if (enemy.deadFor >= 0) continue;
-      const { radius, minY, maxY } = ENEMY_STATS[enemy.kind];
-      const hit = rayBox(origin, dir, [enemy.x - radius, minY, enemy.z - radius], [enemy.x + radius, maxY, enemy.z + radius]);
-      if (hit !== null && hit < distance) {
-        distance = hit;
-        victim = enemy;
+    const muzzle = viewMuzzle(this.pose, this.gun.spec);
+    let landed = false;
+    for (const dir of spreadDirections(this.pose, this.gun.spec)) {
+      let distance = rayWorld(this.arena, origin, dir);
+      let victim: Enemy | null = null;
+      for (const enemy of this.enemies) {
+        if (enemy.deadFor >= 0) continue;
+        const { radius, minY, maxY } = ENEMY_STATS[enemy.kind];
+        const hit = rayBox(origin, dir, [enemy.x - radius, minY, enemy.z - radius], [enemy.x + radius, maxY, enemy.z + radius]);
+        if (hit !== null && hit < distance) {
+          distance = hit;
+          victim = enemy;
+        }
       }
+      this.tracers.push(makeTracer(muzzle, hitPoint(origin, dir, distance), TEAM_COLORS[0], this.time));
+      if (!victim) continue;
+      landed = true;
+      victim.hp -= this.gun.spec.damage;
+      if (victim.hp <= 0) victim.deadFor = 0;
     }
-    this.tracers.push({
-      from: [origin[0], origin[1] - 0.2, origin[2]],
-      to: pointAlong(origin, dir, distance),
-      by: 0,
-      born: this.time,
-    });
-    if (!victim) return;
-    victim.hp -= DAMAGE;
-    if (victim.hp <= 0) victim.deadFor = 0;
-    useGame.setState((s) => ({ hits: s.hits + 1 }));
+    if (landed) {
+      sounds.hit();
+      useGame.setState((s) => ({ hits: s.hits + 1 }));
+    }
   }
 
   private spawn(dt: number): void {
@@ -109,11 +130,11 @@ export class Solo implements Game {
     const kind = this.queue.shift();
     if (!kind) return;
     this.spawnIn = SPAWN_GAP;
-    const field = distanceField(this.arena, cellIndex(this.pose.x, this.pose.z));
+    const field = distanceField(this.arena, cellIndex(this.arena, this.pose.x, this.pose.z));
     const far = field.flatMap((d, i) => (d >= 4 && d <= 10 ? [i] : []));
     const options = far.length > 0 ? far : field.flatMap((d, i) => (d > 1 ? [i] : []));
     const cell = options[Math.floor(Math.random() * options.length)] ?? 0;
-    const { x, z } = cellPosition(cell);
+    const { x, z } = cellPosition(this.arena, cell);
     this.nextId += 1;
     this.enemies.push({
       id: this.nextId,
@@ -132,7 +153,7 @@ export class Solo implements Game {
   }
 
   private updateEnemies(dt: number): void {
-    const field = distanceField(this.arena, cellIndex(this.pose.x, this.pose.z));
+    const field = distanceField(this.arena, cellIndex(this.arena, this.pose.x, this.pose.z));
     for (const enemy of this.enemies) {
       if (enemy.deadFor >= 0) {
         enemy.deadFor += dt;
@@ -155,13 +176,10 @@ export class Solo implements Game {
       return;
     }
     const height = enemy.kind === "heavy" ? 1.9 : 1.4;
-    const dx = this.pose.x - enemy.x;
-    const dy = 1.1 - height;
-    const dz = this.pose.z - enemy.z;
-    const scale = stats.boltSpeed / Math.max(0.001, Math.hypot(dx, dy, dz));
+    const dir = direction(Math.atan2(enemy.x - this.pose.x, enemy.z - this.pose.z), Math.atan2(1.1 - height, distance));
     this.bolts.push({
-      position: [enemy.x, height, enemy.z],
-      velocity: [dx * scale, dy * scale, dz * scale],
+      position: pointAlong([enemy.x, height, enemy.z], dir, stats.radius),
+      velocity: [dir[0] * stats.boltSpeed, dir[1] * stats.boltSpeed, dir[2] * stats.boltSpeed],
       damage: stats.damage,
       age: 0,
     });
@@ -184,21 +202,26 @@ export class Solo implements Game {
   }
 
   private hurt(damage: number): void {
-    const hp = Math.max(0, useGame.getState().hp[0] - damage);
-    useGame.setState({ hp: [hp, 0], winner: hp === 0 ? 1 : null });
+    if (useGame.getState().winner !== null) return;
+    this.hp = Math.max(0, this.hp - damage);
+    sounds.hurt();
+    useGame.setState((s) => ({ hp: this.hp, hurts: s.hurts + 1, winner: this.hp === 0 ? 1 : null }));
+    if (this.hp === 0) sounds.lose();
   }
 
   private advanceWave(): void {
     if (this.queue.length > 0 || this.enemies.length > 0 || useGame.getState().winner !== null) return;
     if (this.wave === WAVES) {
+      sounds.win();
       useGame.setState({ winner: 0 });
       return;
     }
     this.wave += 1;
+    this.hp = MAX_HP;
     this.queue = waveKinds(this.wave);
     this.spawnIn = BREAK_SECONDS;
     this.bolts = [];
-    useGame.setState({ wave: this.wave, hp: [MAX_HP, 0] });
+    useGame.setState({ wave: this.wave, hp: MAX_HP });
   }
 
   private publishEnemies(): void {

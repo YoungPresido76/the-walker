@@ -1,4 +1,4 @@
-import { MOUSE_SENSITIVITY, TOUCH_SENSITIVITY } from "./constants";
+import { MOUSE_SENSITIVITY, TOUCH_SENSITIVITY } from "./config";
 
 export interface InputSample {
   moveX: number;
@@ -6,6 +6,7 @@ export interface InputSample {
   lookYaw: number;
   lookPitch: number;
   firing: boolean;
+  reload: boolean;
 }
 
 export class GameInput {
@@ -16,10 +17,12 @@ export class GameInput {
   private stickX = 0;
   private stickY = 0;
   private touchFire = false;
+  private wantsReload = false;
 
   attach(): () => void {
     const onKeyDown = (e: KeyboardEvent): void => {
       this.keys.add(e.code);
+      if (e.code === "KeyR") this.wantsReload = true;
       if (e.code === "Space" || e.code.startsWith("Arrow")) e.preventDefault();
     };
     const onKeyUp = (e: KeyboardEvent): void => {
@@ -74,6 +77,10 @@ export class GameInput {
     this.touchFire = firing;
   }
 
+  requestReload(): void {
+    this.wantsReload = true;
+  }
+
   sample(): InputSample {
     const down = (...codes: string[]): number => (codes.some((c) => this.keys.has(c)) ? 1 : 0);
     let moveX = down("KeyD", "ArrowRight") - down("KeyA", "ArrowLeft") + this.stickX;
@@ -89,9 +96,11 @@ export class GameInput {
       lookYaw: this.yaw,
       lookPitch: this.pitch,
       firing: this.mouseDown || this.touchFire || this.keys.has("Space"),
+      reload: this.wantsReload,
     };
     this.yaw = 0;
     this.pitch = 0;
+    this.wantsReload = false;
     return sample;
   }
 }
