@@ -29,3 +29,11 @@ export type Message =
   | { k: "spawn"; player: PlayerIndex; spawn: number }
   | { k: "rematch" }
   | { k: "maze"; seed: number };
+
+export type Mode = "duel" | "solo";
+export type EnemyKind = "drone" | "walker" | "heavy";
+
+export interface EnemyRef {
+  id: number;
+  kind: EnemyKind;
+}

@@ -14,3 +14,4 @@ export const MOUSE_SENSITIVITY = 0.0023;
 export const TOUCH_SENSITIVITY = 0.006;
 export const PITCH_LIMIT = 1.45;
 export const PLAYER_COLORS: [string, string] = ["#38e8ff", "#ff4fa3"];
+export const WAVES = 5;

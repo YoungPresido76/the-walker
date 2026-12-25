@@ -32,6 +32,12 @@ jobs:
         run: npm run build
       - name: Make Pages SPA fallback
         run: cp dist/index.html dist/404.html
+      - name: Keep the pull request build for testing
+        if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: preview
+          path: dist
       - name: Upload Pages artifact
         if: github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@v3

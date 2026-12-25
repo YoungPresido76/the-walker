@@ -1,5 +1,5 @@
 import { PLAYER_HEIGHT, PLAYER_RADIUS, SHOT_RANGE } from "./constants";
-import { generateMaze, MAZE_SIZE } from "./maze";
+import { generateMaze, MAZE_SIZE, type Maze } from "./maze";
 import type { Pose, Vec3 } from "./types";
 
 export const CELL = 4;
@@ -18,9 +18,10 @@ export interface Wall {
 export interface Arena {
   walls: Wall[];
   spawns: Pose[];
+  maze: Maze;
 }
 
-const centre = (cell: number): number => -ARENA_HALF + cell * CELL + CELL / 2;
+export const centre = (cell: number): number => -ARENA_HALF + cell * CELL + CELL / 2;
 
 export function buildArena(seed: number): Arena {
   const maze = generateMaze(seed);
@@ -53,7 +54,7 @@ export function buildArena(seed: number): Arena {
     return { x: centre(cx), z: centre(cz), yaw, pitch: 0 };
   });
 
-  return { walls, spawns };
+  return { walls, spawns, maze };
 }
 
 const halfX = (wall: Wall): number => (wall.alongX ? CELL : WALL_THICKNESS) / 2;
@@ -88,7 +89,7 @@ export function pointAlong(origin: Vec3, dir: Vec3, t: number): Vec3 {
 }
 
 /** Slab test. Returns the entry distance, or null when the ray misses. */
-function rayBox(origin: Vec3, dir: Vec3, min: Vec3, max: Vec3): number | null {
+export function rayBox(origin: Vec3, dir: Vec3, min: Vec3, max: Vec3): number | null {
   let near = 0;
   let far = Infinity;
   for (const axis of [0, 1, 2] as const) {
