@@ -1,29 +1,25 @@
-import type { Message } from "../game/types";
-import { decodeSignal, encodeSignal, parseMessage } from "./codec";
-
-export interface PeerHandlers {
-  onOpen: () => void;
-  onMessage: (message: Message) => void;
-  onClose: () => void;
-}
+import { decodeSignal, encodeSignal } from "./codec";
+import type { Link } from "./link";
 
 const GATHER_TIMEOUT_MS = 3000;
 
-/**
- * Direct device-to-device WebRTC link. No STUN or TURN servers are configured,
- * so it only connects devices that can reach each other on the local network.
- */
-export class PeerLink {
+/** Direct WebRTC link between devices on the same network, paired by QR code. */
+export class LanLink implements Link {
+  onData: (data: string) => void = () => {};
+  onClose: () => void = () => {};
+  onOpen: () => void = () => {};
+
   private readonly pc = new RTCPeerConnection({ iceServers: [] });
-  private readonly reliable: RTCDataChannel;
-  private readonly fast: RTCDataChannel;
-  private open = 0;
+  private readonly channel: RTCDataChannel;
   private closed = false;
 
-  constructor(private readonly handlers: PeerHandlers) {
-    // Pre-negotiated ids let both sides create the channels up front.
-    this.reliable = this.channel("reliable", { negotiated: true, id: 0 });
-    this.fast = this.channel("fast", { negotiated: true, id: 1, ordered: false, maxRetransmits: 0 });
+  constructor() {
+    this.channel = this.pc.createDataChannel("game", { negotiated: true, id: 0 });
+    this.channel.addEventListener("open", () => this.onOpen());
+    this.channel.addEventListener("message", (event: MessageEvent<unknown>) => {
+      if (typeof event.data === "string") this.onData(event.data);
+    });
+    this.channel.addEventListener("close", () => this.drop());
     this.pc.addEventListener("connectionstatechange", () => {
       if (this.pc.connectionState === "failed") this.drop();
     });
@@ -35,8 +31,7 @@ export class PeerLink {
   }
 
   async acceptOffer(code: string): Promise<string> {
-    const offer = await decodeSignal(code, "offer");
-    await this.pc.setRemoteDescription(offer);
+    await this.pc.setRemoteDescription(await decodeSignal(code, "offer"));
     await this.pc.setLocalDescription(await this.pc.createAnswer());
     return this.localCode("answer");
   }
@@ -45,40 +40,20 @@ export class PeerLink {
     await this.pc.setRemoteDescription(await decodeSignal(code, "answer"));
   }
 
-  send(message: Message): void {
-    if (this.reliable.readyState === "open") this.reliable.send(JSON.stringify(message));
-  }
-
-  sendFast(message: Message): void {
-    if (this.fast.readyState === "open") this.fast.send(JSON.stringify(message));
+  send(data: string): void {
+    if (this.channel.readyState === "open") this.channel.send(data);
   }
 
   close(): void {
     this.closed = true;
-    this.reliable.close();
-    this.fast.close();
+    this.channel.close();
     this.pc.close();
-  }
-
-  private channel(label: string, options: RTCDataChannelInit): RTCDataChannel {
-    const channel = this.pc.createDataChannel(label, options);
-    channel.addEventListener("open", () => {
-      this.open += 1;
-      if (this.open === 2) this.handlers.onOpen();
-    });
-    channel.addEventListener("message", (event: MessageEvent<unknown>) => {
-      if (typeof event.data !== "string") return;
-      const message = parseMessage(event.data);
-      if (message) this.handlers.onMessage(message);
-    });
-    channel.addEventListener("close", () => this.drop());
-    return channel;
   }
 
   private drop(): void {
     if (this.closed) return;
     this.close();
-    this.handlers.onClose();
+    this.onClose();
   }
 
   /** Waits for local network addresses so one code carries everything. */

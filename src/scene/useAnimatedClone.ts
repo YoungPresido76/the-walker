@@ -18,6 +18,7 @@ export function useAnimatedClone(source: Object3D): AnimatedClone {
       if (child instanceof Mesh) child.frustumCulled = false;
     });
     const mixer = new AnimationMixer(object);
+    current.current = null;
     return {
       object,
       mixer,
