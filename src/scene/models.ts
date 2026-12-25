@@ -35,7 +35,7 @@ export function useModels(): Models {
   const skin = useLoader(TextureLoader, `${BASE}characters/cyborg.png`);
 
   return useMemo(() => {
-    const [blaster, drone, walker, heavy, body, idle, run, shoot, death] = loaded as [
+    const [blaster, drone, walker, heavy, body, idle, run, shoot, death] = loaded as unknown as [
       GLTF, GLTF, GLTF, GLTF, GLTF, GLTF, GLTF, GLTF, GLTF,
     ];
     skin.flipY = false;
